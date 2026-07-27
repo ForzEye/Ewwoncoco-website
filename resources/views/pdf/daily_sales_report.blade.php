@@ -197,10 +197,16 @@
                 </td>
             </tr>
             <tr style="background-color: #FEFCBF;">
-                <td><strong>Total Diskon & Promo Diberikan</strong></td>
+                <td><strong>Total Diskon & Biaya Promo Diberikan</strong></td>
                 <td class="text-center">-</td>
                 <td class="text-right font-bold" style="color: #C05621;">Rp {{ number_format($data['total_discount'], 0, ',', '.') }}</td>
-                <td class="text-right font-bold" style="color: #C05621;">Potongan Margin</td>
+                <td class="text-right font-bold" style="color: #C05621;">
+                    @if($data['bogo_promo_cost'] > 0)
+                        Inc. BOGO Rp {{ number_format($data['bogo_promo_cost'], 0, ',', '.') }}
+                    @else
+                        Potongan Margin
+                    @endif
+                </td>
             </tr>
         </tbody>
     </table>
@@ -259,8 +265,41 @@
         </tbody>
     </table>
 
+    <!-- Rincian Shift & Petugas Kasir POS -->
+    <div class="section-title">3. Rincian Shift & Petugas Kasir POS (Open & Close Shift)</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Petugas Kasir</th>
+                <th>Cabang</th>
+                <th class="text-center">Jam Buka - Jam Tutup</th>
+                <th class="text-right">Kas Awal</th>
+                <th class="text-right">Kas Akhir</th>
+                <th class="text-center">Status Shift</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($data['shift_details'] as $shift)
+                <tr>
+                    <td><strong>👤 {{ $shift['cashier_name'] }}</strong></td>
+                    <td>{{ $shift['branch_name'] }}</td>
+                    <td class="text-center font-mono">{{ $shift['opened_at'] }} - {{ $shift['closed_at'] }}</td>
+                    <td class="text-right">Rp {{ number_format($shift['opening_cash'], 0, ',', '.') }}</td>
+                    <td class="text-right font-bold">Rp {{ number_format($shift['closing_cash'], 0, ',', '.') }}</td>
+                    <td class="text-center font-bold" style="{{ $shift['is_closed'] ? 'color: #2F855A;' : 'color: #DD6B20;' }}">
+                        {{ $shift['status'] }}
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6" class="text-center">Belum ada aktivitas shift kasir pada tanggal ini.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
     <!-- Pengawasan VOID & Pembatalan Order -->
-    <div class="section-title">3. Pengawasan VOID Kasir & Pembatalan Order</div>
+    <div class="section-title">4. Pengawasan VOID Kasir & Pembatalan Order</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -303,7 +342,7 @@
     <table style="width: 100%; border-collapse: collapse;">
         <tr>
             <td style="width: 49%; vertical-align: top;">
-                <div class="section-title">4. Metode Pembayaran</div>
+                <div class="section-title">5. Metode Pembayaran</div>
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -327,7 +366,7 @@
             </td>
             <td style="width: 2%;"></td>
             <td style="width: 49%; vertical-align: top;">
-                <div class="section-title">5. Retensi Member & Loyalty</div>
+                <div class="section-title">6. Retensi Member & Loyalty</div>
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -355,13 +394,13 @@
     </table>
 
     <!-- Top Selling Products -->
-    <div class="section-title">6. Top Produk Terlaris Hari Ini</div>
+    <div class="section-title">7. Top Produk Terlaris Hari Ini</div>
     <table class="data-table">
         <thead>
             <tr>
                 <th style="width: 5%;" class="text-center">#</th>
                 <th>Nama Produk</th>
-                <th style="width: 20%;" class="text-center">Terjual (Qty)</th>
+                <th style="width: 25%;" class="text-center">Terjual (Qty)</th>
                 <th style="width: 30%;" class="text-right">Total Subtotal</th>
             </tr>
         </thead>
@@ -371,7 +410,13 @@
                     <td class="text-center font-bold">{{ $index + 1 }}</td>
                     <td><strong>{{ $prod['name'] }}</strong></td>
                     <td class="text-center font-bold">{{ number_format($prod['qty'], 0, ',', '.') }} porsi</td>
-                    <td class="text-right font-bold text-emerald">Rp {{ number_format($prod['total'], 0, ',', '.') }}</td>
+                    <td class="text-right font-bold text-emerald">
+                        @if($prod['total'] > 0)
+                            Rp {{ number_format($prod['total'], 0, ',', '.') }}
+                        @else
+                            <span style="color: #DD6B20; font-size: 9px;">Gratis Promo</span>
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="4" class="text-center">Belum ada produk terjual hari ini.</td></tr>

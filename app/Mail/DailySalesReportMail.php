@@ -124,10 +124,14 @@ class DailySalesReportMail extends Mailable
                         <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right;\">Rp " . number_format($d['online_revenue'], 0, ',', '.') . " ({$d['online_count']} Trx)</td>
                     </tr>
                     <tr style=\"background: #f8fafc;\">
+                        <td style=\"padding: 10px; border-bottom: 1px solid #eee;\"><strong>Total Diskon & Biaya Promo</strong></td>
+                        <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right; color: #DD6B20; font-weight: bold;\">Rp " . number_format($d['total_discount'], 0, ',', '.') . " (" . ($d['bogo_promo_cost'] > 0 ? 'Inc. BOGO Rp ' . number_format($d['bogo_promo_cost'], 0, ',', '.') : 'Potongan Margin') . ")</td>
+                    </tr>
+                    <tr>
                         <td style=\"padding: 10px; border-bottom: 1px solid #eee;\"><strong>Pengawasan VOID Kasir</strong></td>
                         <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right;\"><span style=\"color: " . ($voidCount > 0 ? '#E53E3E' : '#2F855A') . "; font-weight: bold;\">{$voidCount} Transaksi Void</span></td>
                     </tr>
-                    <tr>
+                    <tr style=\"background: #f8fafc;\">
                         <td style=\"padding: 10px; border-bottom: 1px solid #eee;\"><strong>Transaksi Member Loyalty</strong></td>
                         <td style=\"padding: 10px; border-bottom: 1px solid #eee; text-align: right;\">{$d['total_member_trx']} Trx ({$d['member_ratio_percent']}% dari Total)</td>
                     </tr>

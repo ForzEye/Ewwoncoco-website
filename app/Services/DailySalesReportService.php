@@ -48,11 +48,33 @@ class DailySalesReportService
         $posRevenue = (clone $posQuery)->sum('total');
         $posDiscount = (clone $posQuery)->sum('discount');
 
+        // Fetch POS Items for date
+        $posItems = PosTransactionItem::whereHas('transaction', function ($q) use ($dateStr) {
+            $q->where(function ($q2) use ($dateStr) {
+                $q2->whereDate('transaction_at', $dateStr)
+                   ->orWhere(function ($q3) use ($dateStr) {
+                       $q3->whereNull('transaction_at')
+                          ->whereDate('created_at', $dateStr);
+                   });
+            });
+        })
+        ->with(['product'])
+        ->get();
+
+        // Calculate BOGO Promo Cost
+        $bogoPromoCost = 0;
+        foreach ($posItems as $item) {
+            $isBogo = ($item->unit_price == 0) || (isset($item->notes) && str_contains(strtoupper($item->notes), 'PROMO BOGO'));
+            if ($isBogo && $item->product) {
+                $bogoPromoCost += ($item->quantity * (float) $item->product->price);
+            }
+        }
+
         // Combined High Level Stats
         $totalRevenue = $onlineRevenue + $posRevenue;
         $totalTransactions = $onlineCount + $posCount;
         $averageOrderValue = $totalTransactions > 0 ? ($totalRevenue / $totalTransactions) : 0;
-        $totalDiscount = $onlineDiscount + $posDiscount;
+        $totalDiscount = $onlineDiscount + $posDiscount + $bogoPromoCost;
 
         // 3. Payment Method Breakdown
         $paymentMethods = [];
@@ -123,36 +145,28 @@ class DailySalesReportService
             $productStats[$pId]['total'] += $item->subtotal;
         }
 
-        // POS Items
-        $posItems = PosTransactionItem::whereHas('transaction', function ($q) use ($dateStr) {
-            $q->where(function ($q2) use ($dateStr) {
-                $q2->whereDate('transaction_at', $dateStr)
-                   ->orWhere(function ($q3) use ($dateStr) {
-                       $q3->whereNull('transaction_at')
-                          ->whereDate('created_at', $dateStr);
-                   });
-            });
-        })
-        ->with(['product'])
-        ->get();
-
         foreach ($posItems as $item) {
             $pId = $item->product_id;
-            $pName = $item->product ? $item->product->name : ('Produk #' . $pId);
-            if (!isset($productStats[$pId])) {
-                $productStats[$pId] = [
+            $isBogo = ($item->unit_price == 0) || (isset($item->notes) && str_contains(strtoupper($item->notes), 'PROMO BOGO'));
+            $baseName = $item->product ? $item->product->name : ('Produk #' . $pId);
+            
+            $key = $pId . ($isBogo && $item->subtotal == 0 ? '_bogo' : '');
+            $displayName = $baseName . ($isBogo && $item->subtotal == 0 ? ' (Gratis Promo BOGO)' : '');
+
+            if (!isset($productStats[$key])) {
+                $productStats[$key] = [
                     'id' => $pId,
-                    'name' => $pName,
+                    'name' => $displayName,
                     'qty' => 0,
                     'total' => 0,
                 ];
             }
-            $productStats[$pId]['qty'] += $item->quantity;
-            $productStats[$pId]['total'] += $item->subtotal;
+            $productStats[$key]['qty'] += $item->quantity;
+            $productStats[$key]['total'] += $item->subtotal;
         }
 
         usort($productStats, fn($a, $b) => $b['total'] <=> $a['total']);
-        $topProducts = array_slice($productStats, 0, 7);
+        $topProducts = array_slice($productStats, 0, 8);
 
         // 5. Branch Breakdown
         $branchStats = [];
@@ -285,6 +299,20 @@ class DailySalesReportService
             ->where('transaction_type', 'redeem')
             ->sum('points');
 
+        $shiftDetails = $posShifts->map(function ($s) {
+            return [
+                'cashier_name' => $s->cashier ? $s->cashier->name : 'Kasir Utama',
+                'branch_name' => $s->branch ? $s->branch->name : 'Cabang Utama',
+                'opened_at' => $s->opened_at ? $s->opened_at->format('H:i') : '-',
+                'closed_at' => $s->closed_at ? $s->closed_at->format('H:i') : 'Aktif (Berjalan)',
+                'opening_cash' => (float) ($s->opening_cash ?? 0),
+                'closing_cash' => (float) ($s->closing_cash ?? 0),
+                'void_count' => (int) ($s->void_count ?? 0),
+                'is_closed' => !empty($s->closed_at),
+                'status' => !empty($s->closed_at) ? 'Selesai (Closed)' : 'Masih Aktif (Open)',
+            ];
+        })->toArray();
+
         return [
             'date_raw' => $dateStr,
             'date_formatted' => $formattedDate,
@@ -292,6 +320,7 @@ class DailySalesReportService
             'total_transactions' => $totalTransactions,
             'average_order_value' => $averageOrderValue,
             'total_discount' => $totalDiscount,
+            'bogo_promo_cost' => $bogoPromoCost,
             'online_count' => $onlineCount,
             'online_revenue' => $onlineRevenue,
             'pos_count' => $posCount,
@@ -307,6 +336,7 @@ class DailySalesReportService
             'total_void_count' => $totalVoidCount,
             'rejected_online_count' => $rejectedOnlineCount,
             'pos_shifts' => $posShifts,
+            'shift_details' => $shiftDetails,
             'total_member_trx' => $totalMemberTrx,
             'member_ratio_percent' => $memberRatioPercent,
             'points_earned' => $pointsEarned,

@@ -173,7 +173,14 @@ class ShiftController extends Controller
             'notes' => $activeShift->notes."\nClosed Notes: ".$request->notes,
         ]);
 
-        return redirect()->route('pos.shifts')->with('success', 'Shift berhasil ditutup.');
+        // Auto trigger Executive BI Report Email on Shift Close
+        try {
+            \Illuminate\Support\Facades\Artisan::call('report:daily-sales');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to send BI report on shift close: ' . $e->getMessage());
+        }
+
+        return redirect()->route('pos.shifts')->with('success', 'Shift berhasil ditutup dan Laporan BI telah dikirimkan ke email.');
     }
 
     /**
@@ -215,6 +222,13 @@ class ShiftController extends Controller
             'notes' => $shift->notes."\n[FORCE CLOSED BY ADMIN]",
         ]);
 
-        return back()->with('success', 'Shift berhasil ditutup paksa.');
+        // Auto trigger Executive BI Report Email on Shift Force Close
+        try {
+            \Illuminate\Support\Facades\Artisan::call('report:daily-sales');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to send BI report on shift force close: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Shift berhasil ditutup paksa dan Laporan BI telah dikirimkan ke email.');
     }
 }
