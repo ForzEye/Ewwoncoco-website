@@ -182,6 +182,109 @@ class DailySalesReportService
             }
         }
 
+        // 6. COGS / HPP (BOM Cost) & Gross Profit Calculation
+        $totalCogs = 0;
+        foreach ($orderItems as $item) {
+            $product = $item->product ? $item->product->load('recipes.ingredient.branchStocks') : null;
+            if ($product && $product->recipes) {
+                foreach ($product->recipes as $recipe) {
+                    $ingStock = $recipe->ingredient ? $recipe->ingredient->branchStocks->first() : null;
+                    $unitCost = $ingStock ? (float) ($ingStock->average_cost ?? 0) : 0;
+                    $totalCogs += ($recipe->quantity * $item->quantity * $unitCost);
+                }
+            }
+        }
+
+        foreach ($posItems as $item) {
+            $product = $item->product ? $item->product->load('recipes.ingredient.branchStocks') : null;
+            if ($product && $product->recipes) {
+                foreach ($product->recipes as $recipe) {
+                    $ingStock = $recipe->ingredient ? $recipe->ingredient->branchStocks->first() : null;
+                    $unitCost = $ingStock ? (float) ($ingStock->average_cost ?? 0) : 0;
+                    $totalCogs += ($recipe->quantity * $item->quantity * $unitCost);
+                }
+            }
+        }
+
+        $grossProfit = max(0, $totalRevenue - $totalCogs);
+        $grossMarginPercent = $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 1) : 0;
+
+        // 7. Low Stock & Out of Stock Alerts
+        $lowStockProducts = \App\Models\Product::where('is_available', true)
+            ->get()
+            ->filter(function ($p) {
+                return $p->stock <= $p->min_stock;
+            })
+            ->map(function ($p) {
+                return [
+                    'name' => $p->name,
+                    'stock' => $p->stock,
+                    'min_stock' => $p->min_stock,
+                    'unit' => $p->unit ?? 'pcs',
+                    'is_out_of_stock' => $p->stock <= 0,
+                ];
+            })
+            ->values()
+            ->toArray();
+
+        $lowStockIngredients = \App\Models\BranchIngredient::with(['ingredient', 'branch'])
+            ->get()
+            ->filter(function ($bi) {
+                return $bi->stock <= $bi->min_stock;
+            })
+            ->map(function ($bi) {
+                return [
+                    'name' => ($bi->ingredient ? $bi->ingredient->name : 'Bahan') . ' (' . ($bi->branch ? $bi->branch->name : 'Cabang') . ')',
+                    'stock' => $bi->stock,
+                    'min_stock' => $bi->min_stock,
+                    'unit' => $bi->ingredient ? $bi->ingredient->unit : 'unit',
+                    'is_out_of_stock' => $bi->stock <= 0,
+                ];
+            })
+            ->values()
+            ->toArray();
+
+        // 8. VOID & Cancellation Monitoring
+        $posShifts = \App\Models\PosShift::whereDate('opened_at', $dateStr)
+            ->orWhereDate('closed_at', $dateStr)
+            ->with(['cashier', 'branch'])
+            ->get();
+
+        $totalVoidCount = $posShifts->sum('void_count');
+
+        $rejectedOnlineCount = Order::whereDate('created_at', $dateStr)
+            ->whereIn('status', ['cancelled', 'rejected'])
+            ->count();
+
+        // 9. Customer Retention & Loyalty Stats
+        $onlineMemberTrx = Order::whereDate('created_at', $dateStr)
+            ->whereNotIn('status', ['cancelled', 'rejected'])
+            ->whereNotNull('customer_id')
+            ->count();
+
+        $posMemberTrx = PosTransaction::where(function ($q) use ($dateStr) {
+            $q->whereDate('transaction_at', $dateStr)
+              ->orWhere(function ($q2) use ($dateStr) {
+                  $q2->whereNull('transaction_at')
+                     ->whereDate('created_at', $dateStr);
+              });
+        })
+        ->whereNotNull('customer_id')
+        ->count();
+
+        $totalMemberTrx = $onlineMemberTrx + $posMemberTrx;
+        $memberRatioPercent = $totalTransactions > 0 ? round(($totalMemberTrx / $totalTransactions) * 100, 1) : 0;
+
+        $pointsEarned = (int) DB::table('loyalty_points')
+            ->whereDate('created_at', $dateStr)
+            ->where('transaction_type', 'earn')
+            ->sum('points');
+
+        $pointsRedeemed = (int) DB::table('loyalty_points')
+            ->whereDate('created_at', $dateStr)
+            ->where('transaction_type', 'redeem')
+            ->sum('points');
+
         return [
             'date_raw' => $dateStr,
             'date_formatted' => $formattedDate,
@@ -196,6 +299,18 @@ class DailySalesReportService
             'payment_methods' => array_values($paymentMethods),
             'top_products' => $topProducts,
             'branch_stats' => $branchStats,
+            'total_cogs' => $totalCogs,
+            'gross_profit' => $grossProfit,
+            'gross_margin_percent' => $grossMarginPercent,
+            'low_stock_products' => $lowStockProducts,
+            'low_stock_ingredients' => $lowStockIngredients,
+            'total_void_count' => $totalVoidCount,
+            'rejected_online_count' => $rejectedOnlineCount,
+            'pos_shifts' => $posShifts,
+            'total_member_trx' => $totalMemberTrx,
+            'member_ratio_percent' => $memberRatioPercent,
+            'points_earned' => $pointsEarned,
+            'points_redeemed' => $pointsRedeemed,
         ];
     }
 }

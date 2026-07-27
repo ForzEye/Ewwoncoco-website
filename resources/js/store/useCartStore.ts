@@ -5,6 +5,7 @@ import { Product, CustomizationOption } from '../types';
 export interface CartItem {
     product: Product;
     quantity: number;
+    weight_gram?: number;
     notes?: string;
     customizations?: CustomizationOption[];
     selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null;
@@ -17,18 +18,21 @@ interface CartState {
         quantity?: number, 
         notes?: string, 
         customizations?: CustomizationOption[],
-        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null
+        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null,
+        weight_gram?: number
     ) => void;
     removeItem: (
         productId: number, 
         customizations?: CustomizationOption[],
-        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null
+        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null,
+        weight_gram?: number
     ) => void;
     updateQuantity: (
         productId: number, 
         quantity: number, 
         customizations?: CustomizationOption[],
-        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null
+        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null,
+        weight_gram?: number
     ) => void;
     clearCart: () => void;
     getTotal: () => number;
@@ -38,7 +42,8 @@ interface CartState {
         customizationId: number, 
         claim: boolean, 
         customizations?: CustomizationOption[],
-        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null
+        selected_price_option?: { id: string, name: string, price: number, multiplier: number } | null,
+        weight_gram?: number
     ) => void;
 }
 
@@ -46,15 +51,18 @@ export const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
             items: [],
-            addItem: (product: Product, quantity = 1, notes = '', customizations = [], selected_price_option = null) => {
+            addItem: (product: Product, quantity = 1, notes = '', customizations = [], selected_price_option = null, weight_gram) => {
                 set((state) => {
                     const newCustIds = (customizations || []).map((c) => c.id).sort().join(',');
                     const optId = selected_price_option?.id || '';
+                    const weightVal = weight_gram || (product.unit === 'gram' ? 100 * quantity : undefined);
+                    
                     const existingItem = state.items.find((item) => {
                         if (item.product.id !== product.id) return false;
                         const itemCustIds = (item.customizations || []).map((c) => c.id).sort().join(',');
                         const itemOptId = item.selected_price_option?.id || '';
-                        return itemCustIds === newCustIds && itemOptId === optId;
+                        const itemWeight = item.weight_gram || undefined;
+                        return itemCustIds === newCustIds && itemOptId === optId && itemWeight === weightVal;
                     });
 
                     if (existingItem) {
@@ -62,17 +70,23 @@ export const useCartStore = create<CartState>()(
                             items: state.items.map((item) => {
                                 const itemCustIds = (item.customizations || []).map((c) => c.id).sort().join(',');
                                 const itemOptId = item.selected_price_option?.id || '';
-                                return item.product.id === product.id && itemCustIds === newCustIds && itemOptId === optId
-                                    ? { ...item, quantity: item.quantity + quantity, notes: notes || item.notes }
+                                const itemWeight = item.weight_gram || undefined;
+                                return item.product.id === product.id && itemCustIds === newCustIds && itemOptId === optId && itemWeight === weightVal
+                                    ? { 
+                                        ...item, 
+                                        quantity: item.quantity + quantity, 
+                                        weight_gram: item.weight_gram && weight_gram ? item.weight_gram + weight_gram : item.weight_gram,
+                                        notes: notes || item.notes 
+                                      }
                                     : item;
                             }),
                         };
                     }
 
-                    return { items: [...state.items, { product, quantity, notes, customizations, selected_price_option }] };
+                    return { items: [...state.items, { product, quantity, weight_gram: weightVal, notes, customizations, selected_price_option }] };
                 });
             },
-            removeItem: (productId: number, customizations = [], selected_price_option = null) => {
+            removeItem: (productId: number, customizations = [], selected_price_option = null, weight_gram) => {
                 const newCustIds = (customizations || []).map((c) => c.id).sort().join(',');
                 const optId = selected_price_option?.id || '';
                 set((state) => ({
@@ -80,19 +94,25 @@ export const useCartStore = create<CartState>()(
                         if (item.product.id !== productId) return true;
                         const itemCustIds = (item.customizations || []).map((c) => c.id).sort().join(',');
                         const itemOptId = item.selected_price_option?.id || '';
-                        return itemCustIds !== newCustIds || itemOptId !== optId;
+                        const itemWeight = item.weight_gram || undefined;
+                        return itemCustIds !== newCustIds || itemOptId !== optId || itemWeight !== weight_gram;
                     }),
                 }));
             },
-            updateQuantity: (productId: number, quantity: number, customizations = [], selected_price_option = null) => {
+            updateQuantity: (productId: number, quantity: number, customizations = [], selected_price_option = null, weight_gram) => {
                 const newCustIds = (customizations || []).map((c) => c.id).sort().join(',');
                 const optId = selected_price_option?.id || '';
+                if (quantity <= 0) {
+                    get().removeItem(productId, customizations, selected_price_option, weight_gram);
+                    return;
+                }
                 set((state) => ({
                     items: state.items.map((item) => {
                         if (item.product.id !== productId) return item;
                         const itemCustIds = (item.customizations || []).map((c) => c.id).sort().join(',');
                         const itemOptId = item.selected_price_option?.id || '';
-                        return itemCustIds === newCustIds && itemOptId === optId ? { ...item, quantity } : item;
+                        const itemWeight = item.weight_gram || undefined;
+                        return itemCustIds === newCustIds && itemOptId === optId && itemWeight === weight_gram ? { ...item, quantity } : item;
                     }),
                 }));
             },
@@ -106,13 +126,19 @@ export const useCartStore = create<CartState>()(
                         0
                     );
                     const basePrice = item.selected_price_option ? Number(item.selected_price_option.price) : Number(item.product.price);
+                    
+                    if (item.product.unit === 'gram' && item.weight_gram) {
+                        const itemPrice = (item.weight_gram / 100) * basePrice;
+                        return total + itemPrice + (toppingsPrice * item.quantity);
+                    }
+                    
                     return total + (basePrice + toppingsPrice) * item.quantity;
                 }, 0);
             },
             getItemCount: () => {
                 return get().items.reduce((count, item) => count + item.quantity, 0);
             },
-            toggleUpgradeClaim: (productId, customizationId, claim, customizations = [], selected_price_option = null) => {
+            toggleUpgradeClaim: (productId, customizationId, claim, customizations = [], selected_price_option = null, weight_gram) => {
                 const newCustIds = (customizations || []).map((c) => c.id).sort().join(',');
                 const optId = selected_price_option?.id || '';
                 set((state) => ({
@@ -120,7 +146,8 @@ export const useCartStore = create<CartState>()(
                         if (item.product.id !== productId) return item;
                         const itemCustIds = (item.customizations || []).map((c) => c.id).sort().join(',');
                         const itemOptId = item.selected_price_option?.id || '';
-                        if (itemCustIds !== newCustIds || itemOptId !== optId) return item;
+                        const itemWeight = item.weight_gram || undefined;
+                        if (itemCustIds !== newCustIds || itemOptId !== optId || itemWeight !== weight_gram) return item;
                         
                         return {
                             ...item,

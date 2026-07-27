@@ -12,7 +12,7 @@ class Product extends Model
 
     protected $fillable = [
         'merchant_id', 'branch_id', 'category_id', 'name', 'slug', 'description',
-        'price', 'price_options', 'image_url', 'barcode', 'stock', 'min_stock', 'is_available',
+        'price', 'unit', 'price_options', 'image_url', 'barcode', 'stock', 'min_stock', 'is_available',
     ];
 
     protected $casts = [

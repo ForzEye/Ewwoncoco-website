@@ -109,13 +109,15 @@ export default function Index({ products = [] }: ProductsIndexProps) {
                                                 ))}
                                             </div>
                                         ) : (
-                                            <p className="text-[14px] font-black text-[#1A1A1A] tracking-tighter">{rupiah(product.price)}</p>
+                                            <p className="text-[14px] font-black text-[#1A1A1A] tracking-tighter">
+                                                {rupiah(product.price)} {product.unit === 'gram' ? '/ 100g' : ''}
+                                            </p>
                                         )}
                                     </td>
                                     <td className="px-8 py-6 whitespace-nowrap">
                                         <div className="flex flex-col">
                                             <span className={`text-[13px] font-black ${Number(product.stock) <= Number(product.min_stock) ? 'text-red-500' : 'text-[#1A1A1A]'}`}>
-                                                {qty(product.stock)} <span className="text-[10px] text-[#B5AFA6] ml-0.5">unit</span>
+                                                {qty(product.stock)} <span className="text-[10px] text-[#B5AFA6] ml-0.5">{product.unit === 'gram' ? 'g' : 'unit'}</span>
                                             </span>
                                             {Number(product.stock) <= Number(product.min_stock) && (
                                                 <div className="flex items-center gap-1 mt-1 text-red-500">

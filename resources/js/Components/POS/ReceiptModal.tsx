@@ -146,7 +146,9 @@ export default function ReceiptModal({ isOpen, onClose, order }: ReceiptModalPro
                                         </div>
                                         <div className="flex justify-between items-center gap-2">
                                             <span>
-                                                {item.quantity} x {rupiah(itemPrice).replace('Rp ', '')}
+                                                {item.product?.unit === 'gram' && item.weight_gram 
+                                                    ? `${item.weight_gram}g x ${rupiah(itemPrice).replace('Rp ', '')}/100g` 
+                                                    : `${item.quantity} x ${rupiah(itemPrice).replace('Rp ', '')}`}
                                             </span>
                                             <span className="font-bold whitespace-nowrap">
                                                 {rupiah(itemSubtotal).replace('Rp ', '')}

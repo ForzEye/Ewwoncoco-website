@@ -153,9 +153,13 @@ class POSController extends Controller
             $globalBogoPromo = $bogoPromosCollection->whereNull('buy_product_id')->first();
 
             $subtotal = collect($request->items)->sum(function ($item) use ($upgradePromos) {
-                $itemPrice = isset($item['selected_price_option']) && !empty($item['selected_price_option']['price'])
+                $basePrice = isset($item['selected_price_option']) && !empty($item['selected_price_option']['price'])
                     ? $item['selected_price_option']['price']
                     : $item['product']['price'];
+                
+                $isGram = isset($item['product']['unit']) && $item['product']['unit'] === 'gram' && !empty($item['weight_gram']);
+                $itemPrice = $isGram ? (((float) $item['weight_gram'] / 100) * $basePrice) : $basePrice;
+
                 if (isset($item['customizations']) && is_array($item['customizations'])) {
                     foreach ($item['customizations'] as $custOpt) {
                         $price = $custOpt['price'];
@@ -167,7 +171,7 @@ class POSController extends Controller
                     }
                 }
 
-                return $itemPrice * $item['quantity'];
+                return $isGram ? $itemPrice : ($itemPrice * $item['quantity']);
             });
 
             $isTester = $request->payment_method === 'tester';
@@ -213,11 +217,25 @@ class POSController extends Controller
                 $productId = $item['product']['id'];
                 $qty = $item['quantity'];
 
-                $priceOption = $item['selected_price_option'] ?? null;
-                $multiplier = $priceOption ? (float) $priceOption['multiplier'] : 1.0;
+                $isGram = isset($item['product']['unit']) && $item['product']['unit'] === 'gram' && !empty($item['weight_gram']);
+                $weightGram = $isGram ? (float) $item['weight_gram'] : null;
 
-                $unitPrice = $priceOption ? $priceOption['price'] : $item['product']['price'];
+                $priceOption = $item['selected_price_option'] ?? null;
+                $multiplier = $isGram ? $weightGram : ($priceOption ? (float) $priceOption['multiplier'] : 1.0);
+
+                $basePrice = $priceOption ? $priceOption['price'] : $item['product']['price'];
+                $unitPrice = $isGram ? (($weightGram / 100) * $basePrice) : $basePrice;
                 $processedCustomizations = [];
+
+                if ($isGram) {
+                    $processedCustomizations[] = [
+                        'id' => null,
+                        'name' => 'Berat: ' . $weightGram . ' gram',
+                        'price' => 0,
+                        'original_price' => 0,
+                        'is_gram' => true,
+                    ];
+                }
 
                 if ($priceOption) {
                     $processedCustomizations[] = [
@@ -244,12 +262,14 @@ class POSController extends Controller
                     }
                 }
 
+                $itemSubtotal = $isGram ? $unitPrice : ($unitPrice * $qty);
+
                 PosTransactionItem::create([
                     'transaction_id' => $transaction->id,
                     'product_id' => $productId,
                     'quantity' => $qty,
                     'unit_price' => $unitPrice,
-                    'subtotal' => $unitPrice * $qty,
+                    'subtotal' => $itemSubtotal,
                     'customizations' => $processedCustomizations ?: null,
                 ]);
 

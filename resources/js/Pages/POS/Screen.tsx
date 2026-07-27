@@ -70,6 +70,9 @@ export default function Screen({ products, categories, activeShift, promotions }
     const [posSelectedOptions, setPosSelectedOptions] = useState<Record<number, number[]>>({});
     const [posSelectedPriceOption, setPosSelectedPriceOption] = useState<any>(null);
 
+    const [gramModalProduct, setGramModalProduct] = useState<Product | null>(null);
+    const [customGramInput, setCustomGramInput] = useState<string>('100');
+
     const [isManualDiscountModalOpen, setIsManualDiscountModalOpen] = useState(false);
     const [tempDiscountType, setTempDiscountType] = useState<'percent' | 'fixed'>('fixed');
     const [tempDiscountValue, setTempDiscountValue] = useState<string>('');
@@ -98,6 +101,12 @@ export default function Screen({ products, categories, activeShift, promotions }
     };
 
     const handleProductClick = (product: Product) => {
+        if (product.unit === 'gram') {
+            setGramModalProduct(product);
+            setCustomGramInput('100');
+            return;
+        }
+
         if (
             (product.customizations && product.customizations.length > 0) ||
             (product.price_options && product.price_options.length > 0)
@@ -214,6 +223,12 @@ export default function Screen({ products, categories, activeShift, promotions }
             const isClaimed = opt.claim_upgrade === true;
             return sum + (hasUpgrade && isClaimed ? 0 : Number(opt.price));
         }, 0);
+
+        if (item.product?.unit === 'gram' && item.weight_gram) {
+            const gramPrice = (item.weight_gram / 100) * itemPrice;
+            return gramPrice + (customizationsPrice * item.quantity);
+        }
+
         return (itemPrice + customizationsPrice) * item.quantity;
     };
 
@@ -462,9 +477,11 @@ export default function Screen({ products, categories, activeShift, promotions }
                                     
                                     <h4 className="text-[12px] font-black text-[#1A1A1A] line-clamp-2 mb-2 font-poppins leading-snug group-hover:text-[#2D6A4F] transition-colors">{product.name}</h4>
                                     <div className="mt-auto flex items-center justify-between">
-                                        <span className="text-[13px] font-black text-[#2D6A4F]">{rupiah(product.price)}</span>
+                                        <span className="text-[13px] font-black text-[#2D6A4F]">
+                                            {rupiah(product.price)} {product.unit === 'gram' ? '/ 100g' : ''}
+                                        </span>
                                         <span className={`text-[9px] font-bold ${product.stock < 10 ? 'text-red-500 bg-red-50 px-1.5 py-0.5 rounded' : 'text-[#C4BEB5]'}`}>
-                                            {product.stock < 10 ? `Sisa ${qty(product.stock)}` : `stk ${qty(product.stock)}`}
+                                            {product.stock < 10 ? `Sisa ${qty(product.stock)}${product.unit === 'gram' ? 'g' : ''}` : `stk ${qty(product.stock)}${product.unit === 'gram' ? 'g' : ''}`}
                                         </span>
                                     </div>
                                 </button>
@@ -679,6 +696,11 @@ export default function Screen({ products, categories, activeShift, promotions }
                                                     {item.selected_price_option && (
                                                         <span className="text-[10px] text-[#2D6A4F] font-black ml-1.5 px-2 py-0.5 bg-[#E8F5E9] rounded-md">
                                                             {item.selected_price_option.name}
+                                                        </span>
+                                                    )}
+                                                    {item.product.unit === 'gram' && item.weight_gram && (
+                                                        <span className="text-[10px] text-[#2D6A4F] font-black ml-1.5 px-2 py-0.5 bg-[#E8F5E9] rounded-md">
+                                                            {item.weight_gram}g
                                                         </span>
                                                     )}
                                                 </h5>
@@ -1102,6 +1124,99 @@ export default function Screen({ products, categories, activeShift, promotions }
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Custom Gram Modal */}
+            {gramModalProduct && (
+                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-[#E8E4DD] space-y-5 animate-in fade-in zoom-in duration-200">
+                        <div className="flex items-center justify-between border-b border-[#F0EDE8] pb-4">
+                            <div>
+                                <h3 className="font-poppins font-black text-lg text-[#1A1A1A]">Input Berat (Gram)</h3>
+                                <p className="text-xs text-[#8A8379] font-medium mt-0.5">{gramModalProduct.name}</p>
+                            </div>
+                            <button 
+                                onClick={() => setGramModalProduct(null)}
+                                className="w-8 h-8 rounded-full bg-[#F5F3EF] flex items-center justify-center text-[#8A8379] hover:bg-[#E8E4DD] transition-colors"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="bg-[#F0FAF6] p-4 rounded-2xl border border-[#2D6A4F]/20 flex items-center justify-between">
+                            <div>
+                                <span className="text-[10px] font-black text-[#2D6A4F] uppercase tracking-wider block">Harga Per 100 Gram</span>
+                                <span className="text-lg font-black text-[#2D6A4F]">{rupiah(gramModalProduct.price)}</span>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-[10px] font-black text-[#8A8379] uppercase tracking-wider block">Total Harga Est.</span>
+                                <span className="text-xl font-black text-[#1A1A1A]">
+                                    {rupiah(((Number(customGramInput) || 0) / 100) * Number(gramModalProduct.price))}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-[#1A1A1A] uppercase tracking-wider">Pilihan Berat Cepat</label>
+                            <div className="grid grid-cols-4 gap-2">
+                                {[100, 250, 500, 1000].map((preset) => (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() => setCustomGramInput(preset.toString())}
+                                        className={`py-2 rounded-xl text-xs font-black transition-all ${
+                                            Number(customGramInput) === preset
+                                                ? 'bg-[#2D6A4F] text-white shadow-md'
+                                                : 'bg-[#F5F3EF] text-[#1A1A1A] hover:bg-[#E8E4DD]'
+                                        }`}
+                                    >
+                                        {preset}g
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-black text-[#1A1A1A] uppercase tracking-wider">Atau Masukkan Gram Custom</label>
+                            <div className="relative">
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={customGramInput}
+                                    onChange={(e) => setCustomGramInput(e.target.value)}
+                                    placeholder="Contoh: 175"
+                                    className="w-full pl-4 pr-12 py-3 bg-[#F5F3EF] border border-[#E8E4DD] rounded-xl font-black text-base text-[#1A1A1A] focus:ring-2 focus:ring-[#2D6A4F]/20 focus:border-[#2D6A4F] outline-none"
+                                />
+                                <span className="absolute right-4 top-1/2 -translate-y-1/2 font-black text-sm text-[#8A8379]">gram</span>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setGramModalProduct(null)}
+                                className="flex-1 py-3 bg-[#F5F3EF] text-[#1A1A1A] font-black text-xs rounded-xl hover:bg-[#E8E4DD] transition-colors"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const gramNum = Number(customGramInput);
+                                    if (isNaN(gramNum) || gramNum <= 0) {
+                                        toastError('Jumlah gram harus lebih besar dari 0.');
+                                        return;
+                                    }
+                                    addItem(gramModalProduct, 1, '', [], null, gramNum);
+                                    setGramModalProduct(null);
+                                }}
+                                className="flex-1 py-3 bg-[#2D6A4F] text-white font-black text-xs rounded-xl hover:bg-[#23533e] transition-colors shadow-lg shadow-[#2D6A4F]/20"
+                            >
+                                Tambahkan ({customGramInput || 0}g)
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

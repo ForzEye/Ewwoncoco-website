@@ -31,6 +31,7 @@ export default function Edit({ product, categories, ingredients }: EditProps) {
         name: product.name || '',
         description: product.description || '',
         price: product.price ? Math.round(Number(product.price)).toString() : '',
+        unit: product.unit || 'pcs',
         stock: product.stock !== undefined ? product.stock.toString() : '',
         category_id: product.category_id ? product.category_id.toString() : '',
         image: null as File | null,
@@ -185,9 +186,22 @@ export default function Edit({ product, categories, ingredients }: EditProps) {
                             </div>
                             
                             {!hasMultiplePricing ? (
-                                <div className="grid grid-cols-2 gap-8">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <div className="space-y-2.5">
-                                        <label className="text-[10px] font-black text-[#B5AFA6] uppercase tracking-[0.2em] ml-1">Harga Satuan</label>
+                                        <label className="text-[10px] font-black text-[#B5AFA6] uppercase tracking-[0.2em] ml-1">Satuan Penjualan</label>
+                                        <select 
+                                            value={data.unit}
+                                            onChange={e => setData('unit', e.target.value)}
+                                            className="w-full px-5 py-4.5 bg-[#F9F9F9] border-transparent focus:bg-white focus:ring-4 focus:ring-[#2D6A4F]/5 focus:border-[#2D6A4F]/20 rounded-2xl text-[14px] font-bold outline-none transition-all"
+                                        >
+                                            <option value="pcs">Pcs / Porsi / Unit</option>
+                                            <option value="gram">Gram (Per 100 Gram)</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2.5">
+                                        <label className="text-[10px] font-black text-[#B5AFA6] uppercase tracking-[0.2em] ml-1">
+                                            {data.unit === 'gram' ? 'Harga Per 100 Gram' : 'Harga Satuan'}
+                                        </label>
                                         <div className="relative group">
                                             <span className="absolute left-7 top-1/2 -translate-y-1/2 text-[#B5AFA6] font-black text-[13px] group-focus-within:text-[#2D6A4F] transition-colors">Rp</span>
                                             <input 
@@ -201,7 +215,9 @@ export default function Edit({ product, categories, ingredients }: EditProps) {
                                         {errors.price && <p className="text-[10px] font-bold text-red-500 ml-1">{errors.price}</p>}
                                     </div>
                                     <div className="space-y-2.5">
-                                        <label className="text-[10px] font-black text-[#B5AFA6] uppercase tracking-[0.2em] ml-1">Stok</label>
+                                        <label className="text-[10px] font-black text-[#B5AFA6] uppercase tracking-[0.2em] ml-1">
+                                            {data.unit === 'gram' ? 'Stok (Gram)' : 'Stok'}
+                                        </label>
                                         <input 
                                             type="number" 
                                             value={data.stock}

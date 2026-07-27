@@ -23,6 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
 
+        $middleware->validateCsrfTokens(except: [
+            'pos/store',
+            'pos/shifts/*',
+            'pos/history/*/void',
+            'api/*',
+        ]);
+
         // Force HTTPS & Security headers & Inertia middleware
         $middleware->web(append: [
             ForceHttps::class,

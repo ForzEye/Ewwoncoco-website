@@ -96,6 +96,7 @@ export interface Product {
     slug: string;
     description?: string | null;
     price: number;
+    unit?: 'pcs' | 'gram' | string;
     price_options?: PriceOption[] | null;
     image_url?: string | null;
     barcode?: string | null;
@@ -312,6 +313,7 @@ export interface PageProps {
 export interface CartItem {
     product: Product;
     quantity: number;
+    weight_gram?: number;
     notes?: string;
     customizations?: CustomizationOption[];
 }

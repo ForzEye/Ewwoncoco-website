@@ -158,25 +158,25 @@
             <td class="kpi-card" style="margin-right: 4%;">
                 <div class="kpi-label">TOTAL OMSET HARIAN</div>
                 <div class="kpi-value text-emerald">Rp {{ number_format($data['total_revenue'], 0, ',', '.') }}</div>
-                <div class="kpi-sub">Dari {{ $data['total_transactions'] }} Transaksi Berhasil</div>
+                <div class="kpi-sub">Dari {{ $data['total_transactions'] }} Transaksi (AOV: Rp {{ number_format($data['average_order_value'], 0, ',', '.') }})</div>
             </td>
             <td class="kpi-card">
-                <div class="kpi-label">RATA-RATA TRANSAKSI (AOV)</div>
-                <div class="kpi-value">Rp {{ number_format($data['average_order_value'], 0, ',', '.') }}</div>
-                <div class="kpi-sub">Total Diskon Diberikan: Rp {{ number_format($data['total_discount'], 0, ',', '.') }}</div>
+                <div class="kpi-label">ESTIMASI GROSS PROFIT (LABA KOTOR)</div>
+                <div class="kpi-value" style="color: #2B6CB0;">Rp {{ number_format($data['gross_profit'], 0, ',', '.') }}</div>
+                <div class="kpi-sub">Gross Margin: {{ $data['gross_margin_percent'] }}% | Total HPP: Rp {{ number_format($data['total_cogs'], 0, ',', '.') }}</div>
             </td>
         </tr>
     </table>
 
     <!-- Channel Breakdown -->
-    <div class="section-title">1. Rincian Kanal Penjualan</div>
+    <div class="section-title">1. Rincian Kanal Penjualan & Diskon</div>
     <table class="data-table">
         <thead>
             <tr>
                 <th>Kanal Penjualan</th>
                 <th class="text-center">Jumlah Transaksi</th>
                 <th class="text-right">Total Pendapatan</th>
-                <th class="text-right">Kontribusi</th>
+                <th class="text-right">Kontribusi Omset</th>
             </tr>
         </thead>
         <tbody>
@@ -196,14 +196,114 @@
                     {{ $data['total_revenue'] > 0 ? number_format(($data['online_revenue'] / $data['total_revenue']) * 100, 1) : 0 }}%
                 </td>
             </tr>
+            <tr style="background-color: #FEFCBF;">
+                <td><strong>Total Diskon & Promo Diberikan</strong></td>
+                <td class="text-center">-</td>
+                <td class="text-right font-bold" style="color: #C05621;">Rp {{ number_format($data['total_discount'], 0, ',', '.') }}</td>
+                <td class="text-right font-bold" style="color: #C05621;">Potongan Margin</td>
+            </tr>
         </tbody>
     </table>
 
-    <!-- Payment Methods & Branch Tables (2 Columns Side-by-Side if possible) -->
+    <!-- Alert Stok & Bahan Baku -->
+    <div class="section-title">2. Alert Kesehatan Stok & Bahan Baku (Kritis)</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Kategori</th>
+                <th>Nama Item / Bahan Baku</th>
+                <th class="text-center">Sisa Stok Saat Ini</th>
+                <th class="text-center">Stok Minimal</th>
+                <th class="text-center">Status Alert</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php
+                $hasStockAlerts = false;
+            @endphp
+            @foreach($data['low_stock_products'] as $prod)
+                @php $hasStockAlerts = true; @endphp
+                <tr style="{{ $prod['is_out_of_stock'] ? 'background-color: #FFF5F5;' : '' }}">
+                    <td><span style="font-size: 8.5px; font-weight: bold; padding: 2px 5px; background-color: #EDF2F7; border-radius: 4px;">PRODUK</span></td>
+                    <td><strong>{{ $prod['name'] }}</strong></td>
+                    <td class="text-center font-bold" style="{{ $prod['is_out_of_stock'] ? 'color: #E53E3E;' : 'color: #DD6B20;' }}">
+                        {{ $prod['stock'] }} {{ $prod['unit'] }}
+                    </td>
+                    <td class="text-center">{{ $prod['min_stock'] }} {{ $prod['unit'] }}</td>
+                    <td class="text-center font-bold" style="{{ $prod['is_out_of_stock'] ? 'color: #E53E3E;' : 'color: #DD6B20;' }}">
+                        {{ $prod['is_out_of_stock'] ? 'HABIS (OUT OF STOCK)' : 'MENIPIS (LOW STOCK)' }}
+                    </td>
+                </tr>
+            @endforeach
+            @foreach($data['low_stock_ingredients'] as $ing)
+                @php $hasStockAlerts = true; @endphp
+                <tr style="{{ $ing['is_out_of_stock'] ? 'background-color: #FFF5F5;' : '' }}">
+                    <td><span style="font-size: 8.5px; font-weight: bold; padding: 2px 5px; background-color: #E2E8F0; border-radius: 4px;">BAHAN BAKU</span></td>
+                    <td><strong>{{ $ing['name'] }}</strong></td>
+                    <td class="text-center font-bold" style="{{ $ing['is_out_of_stock'] ? 'color: #E53E3E;' : 'color: #DD6B20;' }}">
+                        {{ $ing['stock'] }} {{ $ing['unit'] }}
+                    </td>
+                    <td class="text-center">{{ $ing['min_stock'] }} {{ $ing['unit'] }}</td>
+                    <td class="text-center font-bold" style="{{ $ing['is_out_of_stock'] ? 'color: #E53E3E;' : 'color: #DD6B20;' }}">
+                        {{ $ing['is_out_of_stock'] ? 'HABIS (OUT OF STOCK)' : 'MENIPIS (LOW STOCK)' }}
+                    </td>
+                </tr>
+            @endforeach
+            @if(!$hasStockAlerts)
+                <tr>
+                    <td colspan="5" class="text-center" style="color: #38A169; font-weight: bold;">
+                        ✅ Seluruh stok produk dan bahan baku berada dalam kondisi aman & mencukupi.
+                    </td>
+                </tr>
+            @endif
+        </tbody>
+    </table>
+
+    <!-- Pengawasan VOID & Pembatalan Order -->
+    <div class="section-title">3. Pengawasan VOID Kasir & Pembatalan Order</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Indikator Pengawasan</th>
+                <th class="text-center">Jumlah Kejadian</th>
+                <th>Status Operasional & Keterangan</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Transaksi VOID (Kasir POS)</strong></td>
+                <td class="text-center font-bold" style="{{ $data['total_void_count'] > 0 ? 'color: #E53E3E;' : 'color: #2F855A;' }}">
+                    {{ $data['total_void_count'] }} Transaksi VOID
+                </td>
+                <td>
+                    @if($data['total_void_count'] > 0)
+                        <span style="color: #E53E3E; font-weight: bold;">⚠️ Membutuhkan perhatian manajemen untuk verifikasi kasir.</span>
+                    @else
+                        <span style="color: #2F855A;">✅ Bebas void (Operasional kasir berjalan bersih).</span>
+                    @endif
+                </td>
+            </tr>
+            <tr>
+                <td><strong>Pesanan Online Ditolak/Batal</strong></td>
+                <td class="text-center font-bold" style="{{ $data['rejected_online_count'] > 0 ? 'color: #DD6B20;' : 'color: #2F855A;' }}">
+                    {{ $data['rejected_online_count'] }} Order Batal
+                </td>
+                <td>
+                    @if($data['rejected_online_count'] > 0)
+                        <span style="color: #DD6B20;">⚠️ Pesanan online gagal dikonfirmasi.</span>
+                    @else
+                        <span style="color: #2F855A;">✅ Semua pesanan online terlayani.</span>
+                    @endif
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Shift Kasir & Customer Retention -->
     <table style="width: 100%; border-collapse: collapse;">
         <tr>
             <td style="width: 49%; vertical-align: top;">
-                <div class="section-title">2. Metode Pembayaran</div>
+                <div class="section-title">4. Metode Pembayaran</div>
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -227,23 +327,27 @@
             </td>
             <td style="width: 2%;"></td>
             <td style="width: 49%; vertical-align: top;">
-                <div class="section-title">3. Penjualan Per Cabang</div>
+                <div class="section-title">5. Retensi Member & Loyalty</div>
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Nama Cabang</th>
-                            <th class="text-right">Total Omset</th>
+                            <th>Metode / Indikator</th>
+                            <th class="text-right">Nilai / Statistik</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($data['branch_stats'] as $b)
-                            <tr>
-                                <td><strong>{{ $b['name'] }}</strong></td>
-                                <td class="text-right">Rp {{ number_format($b['total'], 0, ',', '.') }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" class="text-center">Pusat / Cabang Tunggal</td></tr>
-                        @endforelse
+                        <tr>
+                            <td><strong>Transaksi Dari Member</strong></td>
+                            <td class="text-right font-bold text-emerald">{{ $data['total_member_trx'] }} Trx ({{ $data['member_ratio_percent'] }}%)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Poin Loyalty Diberikan</strong></td>
+                            <td class="text-right font-bold">+{{ number_format($data['points_earned'], 0, ',', '.') }} Pts</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Poin Loyalty Ditukarkan</strong></td>
+                            <td class="text-right font-bold" style="color: #C05621;">-{{ number_format($data['points_redeemed'], 0, ',', '.') }} Pts</td>
+                        </tr>
                     </tbody>
                 </table>
             </td>
@@ -251,7 +355,7 @@
     </table>
 
     <!-- Top Selling Products -->
-    <div class="section-title">4. Top Produk Terlaris Hari Ini</div>
+    <div class="section-title">6. Top Produk Terlaris Hari Ini</div>
     <table class="data-table">
         <thead>
             <tr>
@@ -277,7 +381,7 @@
 
     <!-- Footer -->
     <div class="footer">
-        Dokumen ini dihasilkan secara otomatis oleh <strong>Ewwon Coco Automated BI System</strong> pada {{ date('d-m-Y H:i:s') }}.
+        Dokumen ini dihasilkan secara otomatis oleh <strong>Ewwon Coco Automated Executive BI System</strong> pada {{ date('d-m-Y H:i:s') }}.
     </div>
 
 </body>

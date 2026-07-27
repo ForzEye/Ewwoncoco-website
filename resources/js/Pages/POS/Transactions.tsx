@@ -7,7 +7,6 @@ import {
     Search, 
     Filter, 
     Printer, 
-    Eye, 
     ChevronLeft, 
     ChevronRight,
     ShoppingBag,
@@ -186,12 +185,9 @@ export default function Transactions({ transactions, filters }: TransactionsProp
                                                 <button 
                                                     onClick={() => handleShowReceipt(tx)}
                                                     className="p-2 text-gray-400 hover:text-[#00C48C] transition-all"
-                                                    title="Cetak Struk"
+                                                    title="Cetak & Detail Struk"
                                                 >
                                                     <Printer size={18} />
-                                                </button>
-                                                <button className="p-2 text-gray-400 hover:text-blue-500 transition-all" title="Detail">
-                                                    <Eye size={18} />
                                                 </button>
                                                 <button 
                                                     onClick={() => handleVoid(tx.id)}

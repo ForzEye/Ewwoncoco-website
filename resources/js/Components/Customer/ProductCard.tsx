@@ -55,10 +55,10 @@ export default function ProductCard({ product }: ProductCardProps) {
                 <div className="flex items-end justify-between mt-auto">
                     <div>
                         <span className="font-poppins font-bold text-[#00C48C] text-lg block">
-                            {rupiah(product.price)}
+                            {rupiah(product.price)} {product.unit === 'gram' ? '/ 100g' : ''}
                         </span>
                         <span className="text-xs text-gray-400 mt-1 block">
-                            Sisa stok: {product.stock} • Terjual: {product.total_sold ?? 0}
+                            Sisa stok: {product.stock} {product.unit === 'gram' ? 'g' : ''} • Terjual: {product.total_sold ?? 0}
                         </span>
                     </div>
                     <button
