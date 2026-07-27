@@ -258,7 +258,7 @@
             @if(!$hasStockAlerts)
                 <tr>
                     <td colspan="5" class="text-center" style="color: #38A169; font-weight: bold;">
-                        ✅ Seluruh stok produk dan bahan baku berada dalam kondisi aman & mencukupi.
+                        [OK] Seluruh stok produk dan bahan baku berada dalam kondisi aman & mencukupi.
                     </td>
                 </tr>
             @endif
@@ -281,7 +281,7 @@
         <tbody>
             @forelse($data['shift_details'] as $shift)
                 <tr>
-                    <td><strong>👤 {{ $shift['cashier_name'] }}</strong></td>
+                    <td><strong>{{ $shift['cashier_name'] }}</strong></td>
                     <td>{{ $shift['branch_name'] }}</td>
                     <td class="text-center font-mono">{{ $shift['opened_at'] }} - {{ $shift['closed_at'] }}</td>
                     <td class="text-right">Rp {{ number_format($shift['opening_cash'], 0, ',', '.') }}</td>
@@ -316,9 +316,9 @@
                 </td>
                 <td>
                     @if($data['total_void_count'] > 0)
-                        <span style="color: #E53E3E; font-weight: bold;">⚠️ Membutuhkan perhatian manajemen untuk verifikasi kasir.</span>
+                        <span style="color: #E53E3E; font-weight: bold;">[ALERT] Membutuhkan perhatian manajemen untuk verifikasi kasir.</span>
                     @else
-                        <span style="color: #2F855A;">✅ Bebas void (Operasional kasir berjalan bersih).</span>
+                        <span style="color: #2F855A; font-weight: bold;">[OK] Bebas void (Operasional kasir berjalan bersih).</span>
                     @endif
                 </td>
             </tr>
@@ -329,9 +329,9 @@
                 </td>
                 <td>
                     @if($data['rejected_online_count'] > 0)
-                        <span style="color: #DD6B20;">⚠️ Pesanan online gagal dikonfirmasi.</span>
+                        <span style="color: #DD6B20; font-weight: bold;">[ALERT] Pesanan online gagal dikonfirmasi.</span>
                     @else
-                        <span style="color: #2F855A;">✅ Semua pesanan online terlayani.</span>
+                        <span style="color: #2F855A; font-weight: bold;">[OK] Semua pesanan online terlayani.</span>
                     @endif
                 </td>
             </tr>
