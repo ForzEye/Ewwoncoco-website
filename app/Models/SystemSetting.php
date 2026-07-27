@@ -20,6 +20,10 @@ class SystemSetting extends Model
      */
     public static function getVal(string $key, $default = null)
     {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('system_settings')) {
+            return $default;
+        }
+
         $setting = self::where('key', $key)->first();
 
         return $setting ? $setting->value : $default;

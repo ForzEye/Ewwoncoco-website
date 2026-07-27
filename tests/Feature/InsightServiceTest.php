@@ -91,9 +91,6 @@ class InsightServiceTest extends TestCase
         $todayStats = ['revenue' => 50000, 'voids' => 0];
         $chartData = [];
 
-        dump(\DB::table('orders')->select(\DB::raw("created_at, strftime('%H', created_at) as hr"))->get()->toArray());
-        dump(\DB::table('pos_transactions')->select(\DB::raw("created_at, transaction_at, strftime('%H', transaction_at) as hr"))->get()->toArray());
-
         $insights = InsightService::generateAdminInsights($stats, $todayStats, $chartData, $merchant->id);
 
         // Find the prediction/recommendation insight

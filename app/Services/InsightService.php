@@ -10,13 +10,38 @@ class InsightService
     {
         $insights = [];
 
-        // 1. Revenue Insight
-        if ($todayStats['revenue'] > 0) {
+        // 1. Revenue Insight with intelligent thresholding & natural business phrasing
+        $rev = $todayStats['revenue'];
+        if ($rev > 0) {
+            $formattedRev = number_format($rev, 0, ',', '.');
+            if ($rev >= 1000000) {
+                $insights[] = [
+                    'type' => 'success',
+                    'title' => 'Performa Omzet Sangat Baik',
+                    'text' => 'Omzet hari ini mencapai Rp ' . $formattedRev . '! Hasil yang luar biasa. Pertahankan kecepatan pelayanan dan pastikan stok produk terlaris tetap terjaga.',
+                    'icon' => 'TrendingUp',
+                ];
+            } elseif ($rev >= 300000) {
+                $insights[] = [
+                    'type' => 'info',
+                    'title' => 'Penjualan Stabil',
+                    'text' => 'Omzet hari ini mencapai Rp ' . $formattedRev . '. Untuk melipatgandakan omzet, tawarkan topping tambahan atau promo hemat ke setiap pembeli.',
+                    'icon' => 'TrendingUp',
+                ];
+            } else {
+                $insights[] = [
+                    'type' => 'warning',
+                    'title' => 'Peluang Peningkatan Omzet',
+                    'text' => 'Omzet hari ini baru Rp ' . $formattedRev . '. Segera bagikan promo BOGO atau voucher diskon ke grup pelanggan untuk mendongkrak penjualan!',
+                    'icon' => 'AlertCircle',
+                ];
+            }
+        } else {
             $insights[] = [
-                'type' => 'success',
-                'title' => 'Performa Penjualan',
-                'text' => 'Omzet hari ini mencapai '.number_format($todayStats['revenue'] / 1000, 0).'rb. Pertahankan ritme ini!',
-                'icon' => 'TrendingUp',
+                'type' => 'warning',
+                'title' => 'Belum Ada Penjualan',
+                'text' => 'Belum ada transaksi tercatat hari ini. Cek kesiapan outlet, aktifkan promo BOGO, dan sebar voucher untuk menarik pembeli.',
+                'icon' => 'AlertCircle',
             ];
         }
 
@@ -26,7 +51,7 @@ class InsightService
             $insights[] = [
                 'type' => 'info',
                 'title' => 'Volume Transaksi',
-                'text' => 'Total '.$totalOrders.' pesanan telah diproses. Sistem mendeteksi pertumbuhan stabil.',
+                'text' => 'Sebanyak ' . $totalOrders . ' pesanan telah berhasil diproses. Tingkatkan pesanan online web/app untuk memperluas jangkauan pembeli.',
                 'icon' => 'ShoppingBag',
             ];
         }
@@ -35,13 +60,13 @@ class InsightService
         if ($todayStats['voids'] > 2) {
             $insights[] = [
                 'type' => 'warning',
-                'title' => 'Anomali Kasir',
-                'text' => 'Terdeteksi '.$todayStats['voids'].' pembatalan (void) hari ini. Perlu pengecekan operasional.',
+                'title' => 'Pengawasan Void Kasir',
+                'text' => 'Terdeteksi ' . $todayStats['voids'] . ' transaksi batal (void) hari ini. Disarankan melakukan audit kasir untuk memastikan operasional bersih.',
                 'icon' => 'AlertCircle',
             ];
         }
 
-        // 4. Time-based (Dynamic prediction based on last 30 days)
+        // 4. Time-based (Dynamic prediction based on 30-day transaction data)
         $busyHoursStr = '';
         $isBusyNow = false;
 
@@ -134,15 +159,15 @@ class InsightService
             if ($isBusyNow) {
                 $insights[] = [
                     'type' => 'magic',
-                    'title' => 'Prediksi AI',
-                    'text' => 'Sedang dalam jam sibuk (terdeteksi pada jam ' . $busyHoursStr . '). Pastikan kesiapan staf dan ketersediaan stok bahan baku.',
+                    'title' => 'Jam Puncak Penjualan (Peak Hours)',
+                    'text' => 'Saat ini termasuk jam terramai toko Anda (biasanya pukul ' . $busyHoursStr . '). Pastikan kecepatan layanan kasir & stok bahan baku selalu siap!',
                     'icon' => 'Sparkles',
                 ];
             } else {
                 $insights[] = [
                     'type' => 'magic',
-                    'title' => 'Rekomendasi AI',
-                    'text' => 'Saat ini bukan jam sibuk. Berdasarkan data 30 hari terakhir, jam ramai/sibuk biasanya terjadi pada pukul ' . $busyHoursStr . '.',
+                    'title' => 'Rekomendasi Strategi AI',
+                    'text' => 'Berdasarkan data 30 hari terakhir, jam ramai/sibuk toko Anda terjadi pada pukul ' . $busyHoursStr . '. Manfaatkan waktu tenang saat ini untuk menyiapkan stok & sebar promo di WhatsApp!',
                     'icon' => 'Sparkles',
                 ];
             }
@@ -152,15 +177,15 @@ class InsightService
             if ($currentHour >= 11 && $currentHour <= 14) {
                 $insights[] = [
                     'type' => 'magic',
-                    'title' => 'Prediksi AI',
-                    'text' => 'Jam sibuk (Makan Siang) sedang berlangsung. Pastikan stok bahan baku siap.',
+                    'title' => 'Jam Puncak Makan Siang',
+                    'text' => 'Jam sibuk makan siang sedang berlangsung. Utamakan kecepatan penyajian produk dan siapkan kemasan takeaway.',
                     'icon' => 'Sparkles',
                 ];
             } else {
                 $insights[] = [
                     'type' => 'magic',
-                    'title' => 'Rekomendasi AI',
-                    'text' => 'Waktu luang terdeteksi. Gunakan untuk restock bahan baku atau kebersihan outlet.',
+                    'title' => 'Rekomendasi Operasional AI',
+                    'text' => 'Waktu tenang terdeteksi. Gunakan kesempatan ini untuk menyebar promo voucher digital atau menyiapkan paket bundling.',
                     'icon' => 'Sparkles',
                 ];
             }
