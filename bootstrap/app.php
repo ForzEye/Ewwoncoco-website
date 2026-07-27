@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         $middleware->validateCsrfTokens(except: [
+            'login',
+            'logout',
             'pos/store',
             'pos/shifts/*',
             'pos/history/*/void',
