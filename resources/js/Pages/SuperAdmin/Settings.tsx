@@ -52,7 +52,7 @@ export default function Settings({ settings, appSettings, appImages, appLastConn
         // Daily BI Report Settings
         daily_report_enabled: settings.daily_report_enabled !== undefined ? String(settings.daily_report_enabled) : '1',
         daily_report_recipients: settings.daily_report_recipients || '',
-        daily_report_time: settings.daily_report_time || '07:00',
+        daily_report_time: settings.daily_report_time || 'shift_close',
 
 
         // Mobile App Settings
@@ -403,6 +403,7 @@ export default function Settings({ settings, appSettings, appImages, appLastConn
                                             onChange={e => setData('daily_report_time', e.target.value)}
                                             className="w-full px-5 py-3 bg-gray-50 border-none rounded-xl text-sm font-bold focus:ring-2 focus:ring-[#00C48C]/20 outline-none"
                                         >
+                                            <option value="shift_close">⚡ Otomatis Setiap Kasir Tutup Shift (Pergantian Shift POS)</option>
                                             <option value="21:00">21:00 Malam (Tutup Toko - Rekap Hari Ini)</option>
                                             <option value="22:00">22:00 Malam (Tutup Toko - Rekap Hari Ini)</option>
                                             <option value="23:00">23:00 Malam (Rekap Hari Ini)</option>

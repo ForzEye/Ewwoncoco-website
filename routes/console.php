@@ -10,6 +10,8 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Schedule;
 use App\Models\SystemSetting;
 
-$deliveryTime = SystemSetting::getVal('daily_report_time', '07:00');
-Schedule::command('report:daily-sales')->dailyAt($deliveryTime);
+$deliveryTime = SystemSetting::getVal('daily_report_time', 'shift_close');
+if ($deliveryTime !== 'shift_close') {
+    Schedule::command('report:daily-sales')->dailyAt($deliveryTime);
+}
 
