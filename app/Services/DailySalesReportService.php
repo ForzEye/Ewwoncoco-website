@@ -612,6 +612,11 @@ class DailySalesReportService
             ->where('transaction_type', 'redeem')
             ->sum('points');
 
+        // New Members registered in the month
+        $newMembersCount = \App\Models\User::where(function ($q) {
+            $q->where('role', 'customer')->orWhereNull('role');
+        })->whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
+
         // 8. Dynamic BI Executive Insights for Month
         $insights = [];
         if ($revenueGrowthPercent > 0) {
@@ -620,6 +625,10 @@ class DailySalesReportService
             $insights[] = "Omset bulan " . $formattedMonth . " mengalami penurunan " . $revenueGrowthPercent . "% dibanding bulan lalu. Disarankan evaluasi strategi pemasaran & cabang.";
         } else {
             $insights[] = "Omset bulan " . $formattedMonth . " stabil dibanding bulan lalu. Fokus pada peningkatan transaksi member & variasi produk.";
+        }
+
+        if ($newMembersCount > 0) {
+            $insights[] = "Sebanyak +" . number_format($newMembersCount, 0, ',', '.') . " pelanggan baru telah resmi mendaftar menjadi Member Loyalty pada bulan " . $formattedMonth . ".";
         }
 
         if (!empty($topProducts[0])) {
@@ -654,10 +663,12 @@ class DailySalesReportService
             'gross_margin_percent' => $grossMarginPercent,
             'total_member_trx' => $totalMemberTrx,
             'member_ratio_percent' => $memberRatioPercent,
+            'new_members_count' => $newMembersCount,
             'points_earned' => $pointsEarned,
             'points_redeemed' => $pointsRedeemed,
             'insights' => $insights,
         ];
+
     }
 }
 

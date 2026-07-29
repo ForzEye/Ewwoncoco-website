@@ -103,12 +103,14 @@ class DailySalesReportMail extends Mailable
                 <div style=\"margin-top: 10px; font-size: 13px; color: #2D3748;\">
                     <strong>Total Omset Bulanan:</strong> <span style=\"color: #00C48C; font-weight: bold;\">Rp {$mRevenue}</span> ({$growthSign}{$m['revenue_growth_percent']}% vs Bulan Lalu)<br>
                     <strong>Total Transaksi:</strong> {$mTrx} Nota | <strong>Gross Profit:</strong> Rp {$mProfit} (Margin {$m['gross_margin_percent']}%<br>
+                    <strong>Member Baru Terdaftar:</strong> <span style=\"color: #805AD5; font-weight: bold;\">+" . number_format($m['new_members_count'], 0, ',', '.') . " Orang</span><br>
                     <strong>Produk Terlaris:</strong> " . (!empty($m['top_products'][0]) ? $m['top_products'][0]['name'] : '-') . "
                 </div>
                 <div style=\"font-size: 11px; color: #6B46C1; margin-top: 8px; font-style: italic;\">
                     📄 Berkas lampiran ke-2 <strong>Laporan_BI_Bulanan_{$m['month_raw']}.pdf</strong> telah disertakan untuk analisis strategi bisnis.
                 </div>
             </div>";
+
         }
 
         $stockWarningHtml = '';

@@ -218,10 +218,11 @@
                 <div class="kpi-sub">Termasuk BOGO: Rp {{ number_format($data['bogo_promo_cost'], 0, ',', '.') }}</div>
             </td>
             <td class="kpi-card">
-                <div class="kpi-label">RETENSI PELANGGAN (MEMBER)</div>
-                <div class="kpi-value">{{ $data['member_ratio_percent'] }}%</div>
-                <div class="kpi-sub">{{ number_format($data['total_member_trx'], 0, ',', '.') }} Transaksi Member</div>
+                <div class="kpi-label">RETENSI & MEMBER BARU</div>
+                <div class="kpi-value text-emerald">+{{ number_format($data['new_members_count'], 0, ',', '.') }} Member</div>
+                <div class="kpi-sub">Rasio Trx: {{ $data['member_ratio_percent'] }}% ({{ number_format($data['total_member_trx'], 0, ',', '.') }} Trx)</div>
             </td>
+
         </tr>
     </table>
 
