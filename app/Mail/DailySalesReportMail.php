@@ -15,14 +15,18 @@ class DailySalesReportMail extends Mailable
 
     public array $reportData;
     public string $pdfContent;
+    public ?array $monthlyReportData;
+    public ?string $monthlyPdfContent;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(array $reportData, string $pdfContent)
+    public function __construct(array $reportData, string $pdfContent, ?array $monthlyReportData = null, ?string $monthlyPdfContent = null)
     {
         $this->reportData = $reportData;
         $this->pdfContent = $pdfContent;
+        $this->monthlyReportData = $monthlyReportData;
+        $this->monthlyPdfContent = $monthlyPdfContent;
     }
 
     /**
@@ -30,8 +34,13 @@ class DailySalesReportMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $subject = '📊 [EWWON COCO BI] Laporan Penjualan Harian - ' . $this->reportData['date_formatted'];
+        if ($this->monthlyPdfContent) {
+            $subject = '📊 [EWWON COCO BI] Laporan Penjualan Harian & Analisis BI Bulanan (' . ($this->monthlyReportData['formatted_month'] ?? '') . ') - ' . $this->reportData['date_formatted'];
+        }
+
         return new Envelope(
-            subject: '📊 [EWWON COCO BI] Laporan Penjualan Harian - ' . $this->reportData['date_formatted'],
+            subject: $subject,
         );
     }
 
@@ -52,12 +61,20 @@ class DailySalesReportMail extends Mailable
      */
     public function attachments(): array
     {
-        $filename = 'Laporan_Penjualan_Harian_' . $this->reportData['date_raw'] . '.pdf';
-
-        return [
-            Attachment::fromData(fn () => $this->pdfContent, $filename)
+        $dailyFilename = 'Laporan_Penjualan_Harian_' . $this->reportData['date_raw'] . '.pdf';
+        
+        $attachments = [
+            Attachment::fromData(fn () => $this->pdfContent, $dailyFilename)
                 ->withMime('application/pdf'),
         ];
+
+        if ($this->monthlyPdfContent && $this->monthlyReportData) {
+            $monthlyFilename = 'Laporan_BI_Bulanan_' . $this->monthlyReportData['month_raw'] . '.pdf';
+            $attachments[] = Attachment::fromData(fn () => $this->monthlyPdfContent, $monthlyFilename)
+                ->withMime('application/pdf');
+        }
+
+        return $attachments;
     }
 
     /**
@@ -71,6 +88,28 @@ class DailySalesReportMail extends Mailable
         $formattedTrx = number_format($d['total_transactions'], 0, ',', '.');
         $lowStockCount = count($d['low_stock_products']) + count($d['low_stock_ingredients']);
         $voidCount = $d['total_void_count'];
+
+        $monthlySectionHtml = '';
+        if ($this->monthlyReportData) {
+            $m = $this->monthlyReportData;
+            $mRevenue = number_format($m['total_revenue'], 0, ',', '.');
+            $mProfit = number_format($m['gross_profit'], 0, ',', '.');
+            $mTrx = number_format($m['total_transactions'], 0, ',', '.');
+            $growthSign = $m['revenue_growth_percent'] >= 0 ? '+' : '';
+
+            $monthlySectionHtml = "
+            <div style=\"background-color: #FAF5FF; border: 1px solid #E9D8FD; border-left: 4px solid #805AD5; border-radius: 10px; padding: 16px; margin: 25px 0;\">
+                <div style=\"font-size: 11px; font-weight: bold; color: #6B46C1; text-transform: uppercase; letter-spacing: 0.5px;\">📅 RANGKUMAN EKSKUSIF BI BULANAN ({$m['formatted_month']})</div>
+                <div style=\"margin-top: 10px; font-size: 13px; color: #2D3748;\">
+                    <strong>Total Omset Bulanan:</strong> <span style=\"color: #00C48C; font-weight: bold;\">Rp {$mRevenue}</span> ({$growthSign}{$m['revenue_growth_percent']}% vs Bulan Lalu)<br>
+                    <strong>Total Transaksi:</strong> {$mTrx} Nota | <strong>Gross Profit:</strong> Rp {$mProfit} (Margin {$m['gross_margin_percent']}%<br>
+                    <strong>Produk Terlaris:</strong> " . (!empty($m['top_products'][0]) ? $m['top_products'][0]['name'] : '-') . "
+                </div>
+                <div style=\"font-size: 11px; color: #6B46C1; margin-top: 8px; font-style: italic;\">
+                    📄 Berkas lampiran ke-2 <strong>Laporan_BI_Bulanan_{$m['month_raw']}.pdf</strong> telah disertakan untuk analisis strategi bisnis.
+                </div>
+            </div>";
+        }
 
         $stockWarningHtml = '';
         if ($lowStockCount > 0) {
@@ -91,8 +130,10 @@ class DailySalesReportMail extends Mailable
 
                 <p style=\"font-size: 14px; color: #333333; line-height: 1.5;\">
                     Halo Management / Executive,<br><br>
-                    Berikut adalah ringkasan performa bisnis & operasional harian toko untuk <strong>{$d['date_formatted']}</strong>.
+                    Berikut adalah ringkasan performa bisnis & operasional harian toko untuk <strong>{$d['date_formatted']}</strong>" . ($this->monthlyReportData ? " serta <strong>Laporan BI Bulanan {$this->monthlyReportData['formatted_month']}</strong>." : ".") . "
                 </p>
+
+                {$monthlySectionHtml}
 
                 <!-- Executive Summary Cards -->
                 <div style=\"display: table; width: 100%; margin: 20px 0;\">
@@ -138,7 +179,7 @@ class DailySalesReportMail extends Mailable
                 </table>
 
                 <p style=\"font-size: 12px; color: #4A5568;\">
-                    📄 <em>Berkas terlampir <strong>Laporan_Penjualan_Harian_{$d['date_raw']}.pdf</strong> memuat analisis rincian stok, daftar Void, metode pembayaran & top produk.</em>
+                    📄 <em>Berkas terlampir " . ($this->monthlyPdfContent ? "<strong>Laporan_Penjualan_Harian_{$d['date_raw']}.pdf</strong> dan <strong>Laporan_BI_Bulanan_{$this->monthlyReportData['month_raw']}.pdf</strong>" : "<strong>Laporan_Penjualan_Harian_{$d['date_raw']}.pdf</strong>") . " memuat analisis lengkap.</em>
                 </p>
 
                 <div style=\"border-top: 1px solid #eee; margin-top: 25px; padding-top: 15px; text-align: center; font-size: 11px; color: #999999;\">
@@ -149,3 +190,4 @@ class DailySalesReportMail extends Mailable
         ";
     }
 }
+

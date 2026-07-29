@@ -308,7 +308,9 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('super-admin')->name('su
     Route::get('/settings', [SuperAdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [SuperAdminController::class, 'updateSettings'])->name('settings.update');
     Route::get('/settings/preview-daily-report', [SuperAdminController::class, 'previewDailyReport'])->name('settings.preview_daily_report');
+    Route::get('/settings/preview-monthly-report', [SuperAdminController::class, 'previewMonthlyReport'])->name('settings.preview_monthly_report');
     Route::post('/settings/test-daily-report', [SuperAdminController::class, 'sendTestDailyReport'])->name('settings.test_daily_report');
+
 
 
     // Global Order Management

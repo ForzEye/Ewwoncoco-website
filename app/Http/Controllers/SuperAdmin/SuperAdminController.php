@@ -670,7 +670,27 @@ class SuperAdminController extends Controller
         ]);
     }
 
+    /**
+     * Preview generated Monthly BI Analysis Report PDF directly in browser
+     */
+    public function previewMonthlyReport(Request $request, \App\Services\DailySalesReportService $service)
+    {
+        $year = $request->query('year', now()->year);
+        $month = $request->query('month', now()->month);
+        $data = $service->getMonthlyReportData($year, $month);
 
+        $html = view('pdf.monthly_bi_report', ['data' => $data])->render();
+
+        $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => true]);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('a4', 'portrait');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Preview_Laporan_BI_Bulanan_' . $data['month_raw'] . '.pdf"',
+        ]);
+    }
 
     /**
      * Trigger manual test email sending for Daily Sales Report
@@ -688,13 +708,19 @@ class SuperAdminController extends Controller
             $params['--email'] = $email;
         }
 
+        if ($request->boolean('include_monthly')) {
+            $params['--monthly'] = true;
+        }
 
         try {
             $exitCode = \Illuminate\Support\Facades\Artisan::call('report:daily-sales', $params);
             $output = \Illuminate\Support\Facades\Artisan::output();
 
             if ($exitCode === 0) {
-                return redirect()->back()->with('success', 'Test laporan harian berhasil dikirim ke ' . ($email ?: 'email penerima') . '!');
+                $msg = $request->boolean('include_monthly') 
+                    ? 'Test laporan harian & bulanan (ganda) berhasil dikirim ke ' 
+                    : 'Test laporan harian berhasil dikirim ke ';
+                return redirect()->back()->with('success', $msg . ($email ?: 'email penerima') . '!');
             }
 
             return redirect()->back()->with('error', 'Gagal mengirim test laporan: ' . $output);
@@ -703,6 +729,7 @@ class SuperAdminController extends Controller
             return redirect()->back()->with('error', 'Gagal mengirim test laporan: ' . $e->getMessage());
         }
     }
+
 
 }
 

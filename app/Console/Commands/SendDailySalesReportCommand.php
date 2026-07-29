@@ -18,14 +18,12 @@ class SendDailySalesReportCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'report:daily-sales {--date= : Target date in YYYY-MM-DD format (defaults to yesterday)} {--email= : Override recipient email address}';
+    protected $signature = 'report:daily-sales {--date= : Target date in YYYY-MM-DD format (defaults to yesterday)} {--email= : Override recipient email address} {--monthly : Force include monthly BI analysis report PDF}';
 
     /**
      * The console command description.
-     *
-     * @var string
      */
-    protected $description = 'Generate daily sales PDF report and send to management email';
+    protected $description = 'Generate daily sales PDF report (and monthly BI report on end of month) and send to management email';
 
     /**
      * Execute the console command.
@@ -44,8 +42,8 @@ class SendDailySalesReportCommand extends Command
         $isTodayReport = in_array($reportTime, ['20:00', '21:00', '22:00', '23:00', '23:59', 'shift_close']) || now()->hour >= 12;
 
         $targetDate = $this->option('date') ?: ($isTodayReport ? Carbon::today()->toDateString() : Carbon::yesterday()->toDateString());
+        $targetCarbon = Carbon::parse($targetDate);
 
-        
         $recipientsStr = $this->option('email') ?: SystemSetting::getVal('daily_report_recipients');
         if (empty($recipientsStr)) {
             $recipientsStr = SystemSetting::getVal('contact_email') ?: config('mail.from.address');
@@ -64,7 +62,7 @@ class SendDailySalesReportCommand extends Command
         try {
             $data = $service->getDailyReportData($targetDate);
 
-            // Generate PDF using native Dompdf
+            // Generate Daily PDF using native Dompdf
             $html = view('pdf.daily_sales_report', ['data' => $data])->render();
             $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => true]);
             $dompdf->loadHtml($html);
@@ -72,14 +70,29 @@ class SendDailySalesReportCommand extends Command
             $dompdf->render();
             $pdfContent = $dompdf->output();
 
+            // Check if today/targetDate is the last day of the month or --monthly flag is active
+            $monthlyReportData = null;
+            $monthlyPdfContent = null;
+            $isLastDayOfMonth = $targetCarbon->isLastOfMonth();
 
+            if ($this->option('monthly') || $isLastDayOfMonth) {
+                $this->info("End of month detected or --monthly requested! Generating Monthly BI Analysis report for {$targetCarbon->format('Y-m')}...");
+                $monthlyReportData = $service->getMonthlyReportData($targetCarbon->year, $targetCarbon->month);
 
-            $this->info("Sending report PDF to: " . implode(', ', $recipients));
+                $monthlyHtml = view('pdf.monthly_bi_report', ['data' => $monthlyReportData])->render();
+                $monthlyDompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => true]);
+                $monthlyDompdf->loadHtml($monthlyHtml);
+                $monthlyDompdf->setPaper('a4', 'portrait');
+                $monthlyDompdf->render();
+                $monthlyPdfContent = $monthlyDompdf->output();
+            }
 
-            Mail::to($recipients)->send(new DailySalesReportMail($data, $pdfContent));
+            $this->info("Sending report PDF(s) to: " . implode(', ', $recipients));
 
-            $this->info('Daily sales report sent successfully!');
-            Log::info('Daily sales report email sent to ' . implode(', ', $recipients) . " for date {$targetDate}");
+            Mail::to($recipients)->send(new DailySalesReportMail($data, $pdfContent, $monthlyReportData, $monthlyPdfContent));
+
+            $this->info('Daily sales report ' . ($monthlyPdfContent ? '& Monthly BI report ' : '') . 'sent successfully!');
+            Log::info('Daily sales report email ' . ($monthlyPdfContent ? 'with Monthly BI report ' : '') . 'sent to ' . implode(', ', $recipients) . " for date {$targetDate}");
 
             return 0;
         } catch (\Exception $e) {
@@ -88,4 +101,5 @@ class SendDailySalesReportCommand extends Command
             return 1;
         }
     }
+
 }

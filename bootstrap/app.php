@@ -29,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'pos/store',
             'pos/shifts/*',
             'pos/history/*/void',
+            'admin/products',
+            'admin/products/*',
+            'admin/ingredients',
+            'admin/recipes',
             'api/*',
         ]);
 
@@ -58,6 +62,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('check:low-stock')->hourly();
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->respond(function ($response, Throwable $exception, \Illuminate\Http\Request $request) {
+            if ($response->getStatusCode() === 419) {
+                return back()->with('error', 'Sesi telah berakhir. Silakan coba kirim/simpan ulang.');
+            }
+            return $response;
+        });
+
         $exceptions->reportable(function (Throwable $e) {
             try {
                 $userAgent = request()->header('User-Agent', '');
@@ -83,3 +94,4 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
     })->create();
+

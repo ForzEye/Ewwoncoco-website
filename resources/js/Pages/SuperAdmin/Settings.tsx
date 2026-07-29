@@ -415,15 +415,29 @@ export default function Settings({ settings, appSettings, appImages, appLastConn
                                     </div>
 
                                     <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
-                                        <a
-                                            href={route('superadmin.settings.preview_daily_report')}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="w-full py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-charcoal font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors"
-                                        >
-                                            <Download size={14} />
-                                            Preview PDF Laporan (Browser)
-                                        </a>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <a
+                                                href={route('superadmin.settings.preview_daily_report')}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-charcoal font-bold text-[11px] rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                                            >
+                                                <Download size={13} />
+                                                Preview PDF Harian
+                                            </a>
+                                            <a
+                                                href={route('superadmin.settings.preview_monthly_report')}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="py-2.5 px-3 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[11px] rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-purple-200"
+                                            >
+                                                <Download size={13} />
+                                                Preview PDF Bulanan
+                                            </a>
+                                        </div>
+                                        <p className="text-[9.5px] text-gray-400 text-center font-medium my-0.5">
+                                            💡 Setiap akhir bulan, sistem otomatis mengirimkan <strong>2 PDF sekaligus</strong> (Harian + Bulanan).
+                                        </p>
                                         <button
                                             type="button"
                                             onClick={handleTestSendDailyReport}
@@ -437,6 +451,7 @@ export default function Settings({ settings, appSettings, appImages, appLastConn
                                 </div>
                             </div>
                         </div>
+
 
 
                         {/* Right Column: Content CMS */}
