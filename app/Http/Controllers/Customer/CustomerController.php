@@ -21,9 +21,9 @@ class CustomerController extends Controller
                 },
                 'recipes.ingredient.branchStocks'
             ])
-            ->paginate(12);
+            ->get();
 
-        $products->getCollection()->transform(function ($product) {
+        $products->transform(function ($product) {
             $branch = $product->merchant ? $product->merchant->branches->first() : null;
             $branchId = $branch ? $branch->id : null;
             $product->stock = $product->calculateDynamicStock($branchId);
