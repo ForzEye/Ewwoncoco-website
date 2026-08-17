@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Merchant, Product, PageProps } from '../../types';
+import { getFilteredLinks } from '@/lib/utils';
 import LandingLayout from '@/Layouts/LandingLayout';
 import ProductCard from '../../Components/Customer/ProductCard';
 import CartDrawer from '../../Components/Customer/CartDrawer';
@@ -12,7 +13,10 @@ interface ShopProps extends PageProps {
         data: Product[];
         current_page: number;
         last_page: number;
-        // ... pagination props
+        links: any[];
+        total: number;
+        from: number;
+        to: number;
     };
 }
 
@@ -84,6 +88,41 @@ export default function Shop({ merchants, products }: ShopProps) {
                                     {filteredProducts.map((product) => (
                                         <ProductCard key={product.id} product={product} />
                                     ))}
+                                </div>
+                            )}
+
+                            {/* Pagination Controls */}
+                            {products.data.length > 0 && products.links && products.links.length > 3 && (
+                                <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                                        Menampilkan <span className="font-black text-[#00C48C]">{products.from || 0}</span> sampai <span className="font-black text-[#00C48C]">{products.to || 0}</span> dari <span className="font-black text-[#00C48C]">{products.total}</span> produk
+                                    </p>
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                                        {getFilteredLinks(products.links).map((link, i) => {
+                                            const isPrev = link.label.includes('Previous');
+                                            const isNext = link.label.includes('Next');
+                                            const label = isPrev ? '«' : (isNext ? '»' : link.label);
+                                            
+                                            return (
+                                                <Link
+                                                    key={i}
+                                                    href={link.url || '#'}
+                                                    preserveState
+                                                    className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all border ${
+                                                        link.active
+                                                            ? 'bg-[#00C48C] text-white border-transparent shadow-md shadow-[#00C48C]/10'
+                                                            : link.url
+                                                            ? 'bg-white border-gray-200 text-gray-500 hover:border-[#00C48C] hover:text-[#00C48C]'
+                                                            : 'bg-gray-50 border-transparent text-gray-300 cursor-not-allowed'
+                                                    }`}
+                                                    onClick={(e) => {
+                                                        if (!link.url) e.preventDefault();
+                                                    }}
+                                                    dangerouslySetInnerHTML={{ __html: label }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                             )}
                         </div>

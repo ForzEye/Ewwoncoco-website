@@ -63,6 +63,9 @@ export default function LandingLayout({ children }: LandingLayoutProps) {
                         <Link href="/" className="text-sm font-bold text-gray-muted hover:text-primary transition-colors tracking-tight uppercase">
                             Home
                         </Link>
+                        <Link href="/shop" className="text-sm font-bold text-gray-muted hover:text-primary transition-colors tracking-tight uppercase">
+                            Menu
+                        </Link>
                         <Link href="/faq" className="text-sm font-bold text-gray-muted hover:text-primary transition-colors tracking-tight uppercase">
                             FAQ
                         </Link>
@@ -184,6 +187,13 @@ export default function LandingLayout({ children }: LandingLayoutProps) {
                                 className="text-sm font-bold text-gray-muted hover:text-primary transition-colors tracking-tight uppercase"
                             >
                                 Home
+                            </Link>
+                            <Link 
+                                href="/shop" 
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="text-sm font-bold text-gray-muted hover:text-primary transition-colors tracking-tight uppercase"
+                            >
+                                Menu
                             </Link>
                             <Link 
                                 href="/faq" 
