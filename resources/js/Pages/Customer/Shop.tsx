@@ -16,8 +16,9 @@ export default function Shop({ merchants, products }: ShopProps) {
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
-    const filteredProducts = products.filter(p => 
-        p.name.toLowerCase().includes(searchQuery.toLowerCase())
+    const productList = Array.isArray(products) ? products : (products as any).data || [];
+    const filteredProducts = productList.filter((p: Product) => 
+        (p.name || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
 
     return (
